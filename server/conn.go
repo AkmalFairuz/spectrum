@@ -468,7 +468,7 @@ func (c *Conn) sendConnectionRequest() error {
 	}
 
 	err = c.WritePacket(&packet2.ConnectionRequest{
-		Addr:              c.client.RemoteAddr().String(),
+		Addr:              clientAddrString(c.client.RemoteAddr()),
 		Token:             c.token,
 		ClientData:        clientData,
 		IdentityData:      identityData,
