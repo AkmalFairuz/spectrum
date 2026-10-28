@@ -327,7 +327,8 @@ func (s *Session) Client() *minecraft.Conn {
 	return s.client
 }
 
-// RakNetClientConn returns the raknet client connection.
+// RakNetClientConn returns the raknet client connection. It returns nil if the client is not
+// connected over RakNet, such as when connected over NetherNet.
 func (s *Session) RakNetClientConn() *raknet.Conn {
 	return s.rakNetClientConn
 }
@@ -432,5 +433,6 @@ func rakNetClientConn(conn *minecraft.Conn) *raknet.Conn {
 	rv := reflect.ValueOf(conn).Elem()
 	f := rv.FieldByName("conn")
 	ret := reflect.NewAt(f.Type(), unsafe.Pointer(f.UnsafeAddr())).Elem()
-	return ret.Interface().(*raknet.Conn)
+	rakConn, _ := ret.Interface().(*raknet.Conn)
+	return rakConn
 }

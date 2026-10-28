@@ -170,7 +170,11 @@ loop:
 			s.CloseWithError(context.Cause(s.ctx))
 			break loop
 		case <-ticker.C:
-			if err := s.WritePacketToServer(&spectrumpacket.Latency{Latency: s.client.Latency().Milliseconds() * 2, Timestamp: time.Now().UnixMilli(), ClientPacketLoss: float32(s.RakNetClientConn().PacketLossPercentage())}); err != nil {
+			var packetLoss float32
+			if rakConn := s.RakNetClientConn(); rakConn != nil {
+				packetLoss = float32(rakConn.PacketLossPercentage())
+			}
+			if err := s.WritePacketToServer(&spectrumpacket.Latency{Latency: s.client.Latency().Milliseconds() * 2, Timestamp: time.Now().UnixMilli(), ClientPacketLoss: packetLoss}); err != nil {
 				logError(s, "failed to write latency packet", err)
 			}
 		}
