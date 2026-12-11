@@ -56,6 +56,8 @@ type Conn struct {
 
 	gameData minecraft.GameData
 	shieldID int32
+	// voxelShapes holds the voxel shapes sent before StartGame, so that they can be passed on with the game data.
+	voxelShapes protocol2.VoxelShapes
 
 	protocol minecraft.Protocol
 	pool     packet.Pool
@@ -493,6 +495,12 @@ func (c *Conn) handlePacket(p packet.Packet) (err error) {
 	}
 
 	for _, pk := range pks {
+		if shapes, ok := pk.(*packet.VoxelShapes); ok {
+			// The voxel shapes precede StartGame and are passed on to the client through the game data, which
+			// sends them before its own StartGame.
+			c.voxelShapes = protocol2.VoxelShapes{Shapes: shapes.Shapes, NameMap: shapes.NameMap, CustomShapeCount: shapes.CustomShapeCount}
+			continue
+		}
 		if !slices.Contains(c.expectedIds.Load().([]uint32), pk.ID()) {
 			c.deferPacket(pk)
 			continue
@@ -564,6 +572,7 @@ func (c *Conn) handleStartGame(pk *packet.StartGame) error {
 		ClientSideGeneration:         pk.ClientSideGeneration,
 		Experiments:                  pk.Experiments,
 		UseBlockNetworkIDHashes:      pk.UseBlockNetworkIDHashes,
+		VoxelShapes:                  c.voxelShapes,
 	}
 	c.logger.Debug("received start_game, expecting item_registry")
 	return nil
